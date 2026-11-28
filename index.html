@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الرئيسية - محاسبة أنور</title>
+<script>
+try{
+  if(!sessionStorage.getItem('appStarted')){
+    sessionStorage.setItem('appStarted','1');
+    var p = location.pathname;
+    if(p.endsWith('clients.html') || p.endsWith('transactions.html')){
+      location.href = 'index.html';
+    }
+  }
+}catch(e){}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui;background:#fff;margin:0;padding:0;padding-top:48px;padding-bottom:58px;direction:rtl;text-align:right;font-size:18px;overflow-x:hidden;min-height:100dvh}
+.wrap{width:100%;max-width:820px;margin:0 auto;padding:4px 10px;min-height:calc(100dvh - 48px - 58px);display:flex;flex-direction:column}
+.card{background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:0;overflow:hidden;flex:1;display:flex;flex-direction:column;gap:6px}
+input,select,button{width:100%;padding:8px 10px;margin:4px 0;border:2px solid #ddd;border-radius:8px;font-size:18px;box-sizing:border-box;max-width:100%;font-weight:bold}
+button{background:#0f766e;color:#fff;border:none;font-weight:bold;font-size:18px}
+button.cancel{background:#64748b}
+.bal{display:flex;gap:6px;flex-wrap:nowrap}
+.bal div{flex:1 1 0;min-width:0;background:#f8fafc;padding:10px 4px;border-radius:10px;text-align:center;font-size:18px;line-height:1.6;font-weight:bold;overflow:hidden}
+.bal b{display:block;font-size:21px;line-height:1.4;word-break:break-word}
+.bal small{display:block;font-size:15px;white-space:nowrap}
+.bal small span{font-size:15px}
+.seg{background:#e2e8f0;border-radius:5px;padding:3px;display:flex;gap:5px;margin:4px 0}
+.seg label{flex:1;background:transparent;border-radius:9px;padding:9px 4px;text-align:center;font-size:18px;font-weight:bold;cursor:pointer;color:#334155}
+.seg label:has(input:checked){background:#fff;color:#000;box-shadow:10px 2px 6px rgba(0,0,0,.15)}
+.seg input{display:none}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#16a34a;color:#fff;padding:18px 26px;border-radius:10px;font-size:27px;font-weight:bold;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);display:none;text-align:center;max-width:95%}
+.successOverlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:20000}
+.successOverlay.show{display:flex}
+.successBox{background:#fff;border-radius:50%;width:180px;height:180px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 40px rgba(0,0,0,.3);transform:scale(.5);opacity:0;transition:all .25s ease}
+.successOverlay.show .successBox{transform:scale(1);opacity:1}
+.animCircle{stroke-width:4;fill:none;stroke-dasharray:290;stroke-dashoffset:290;stroke-linecap:round}
+.animLine,.animLine2{stroke-width:6;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60}
+.successOverlay.show .animCircle{animation:drawCircle .6s ease forwards}
+.successOverlay.show .animLine{animation:drawCheck .4s .5s ease forwards}
+.successOverlay.show .animLine2{animation:drawCheck .4s .75s ease forwards}
+@keyframes drawCircle{to{stroke-dashoffset:0}}
+@keyframes drawCheck{to{stroke-dashoffset:0}}
+.bigBtn{padding:10px;font-size:20px}
+.row2{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.row2 .lbl{white-space:nowrap;font-weight:bold;font-size:17px;flex-shrink:0}
+.row2 select,.row2 input{flex:1;min-width:0}
+.balLine{border-right:6px solid #000;padding-right:8px;margin:8px 0;line-height:1.5;text-align:right;direction:rtl}
+.balLine b{font-size:18px}
+.balLine .green{color:#16a34a;font-weight:bold}
+h3{font-size:20px;margin:4px 0}
+p{font-size:17px;font-weight:bold;margin:6px 0 2px}
+.tasrifBox{display:none}
+.tasrifTitle{font-size:20px;font-weight:bold;margin:8px 0 4px;text-align:right}
+.tasrifRow{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.tasrifRow .lbl{white-space:nowrap;font-weight:bold;font-size:17px;flex-shrink:0}
+.tasrifRow select,.tasrifRow input{flex:1;min-width:0}
+.calcBox{background:#e8eef7;border-radius:12px;padding:8px;margin:8px 0 8px auto;width:240px;max-width:100%}
+.calcBox input{text-align:center;background:#fff}
+.calcBtns{display:flex;gap:8px;justify-content:center}
+.calcBtns button{width:40px;height:40px;padding:0;border-radius:50%;background:#f97316;font-size:18px}
+.calcResult{text-align:center;font-size:20px;font-weight:bold;margin:6px 0}
+.calcTools{display:flex;gap:8px;justify-content:center}
+.calcTools button{width:40px;height:40px;padding:0;border-radius:50%;background:#fff;color:#000;border:2px solid #cbd5e1;font-size:18px}
+.saveTasrif{background:#0f4c5c !important;padding:12px;font-size:20px;margin-top:8px}
+.tasrifSubTabs{display:flex;gap:8px;margin:6px 0}
+.tasrifSubTabs button{flex:1;background:#e2e8f0;color:#334155;padding:9px;font-size:18px}
+.tasrifSubTabs button.active{background:#0f766e;color:#fff}
+.tasrifSubTabs button.activeSell{background:#b42318;color:#fff}
+#normalBox{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+#normalBox p{margin:8px 0 2px}
+#normalBox input,#normalBox select{padding:9px 7px}
+#saveBtn{margin-top:auto;margin-bottom:2px}
+</style>
+</head>
+<body>
+<div id="header"></div>
+<script src="header.js?v=2"></script>
+<div class="wrap">
+<div id="toast" class="toast"></div>
+<div id="successOverlay" class="successOverlay"><div class="successBox" id="successBoxContent"></div></div>
+<div class="card">
+<div class="seg">
+  <label><input type="radio" name="txType" value="sader" checked onchange="onTypeChange()"> صادر دفعة</label>
+  <label><input type="radio" name="txType" value="wared" onchange="onTypeChange()"> وارد دفعة</label>
+  <label><input type="radio" name="txType" value="tasrif" onchange="onTypeChange()"> تصريف</label>
+</div>
+<div id="normalBox">
+<p>اسم العميل</p>
+<select id="clientSelect" onchange="selectClientFromEntry()"><option value="">-- اختار العميل --</option></select>
+<p>البيان</p>
+<input id="bayan" list="bayanList" placeholder=" البيان ">
+<datalist id="bayanList"></datalist>
+<div class="row2"><span class="lbl">العملة</span><select id="currency" onchange="calcBalance()"></select><span class="lbl">المبلغ</span><input id="amount" type="text" inputmode="decimal" placeholder="0" oninput="calcBalance()"></div>
+<p>ملاحظات</p>
+<input id="notes" placeholder="اكتب ملاحظة... (مثال: دفعة نقدي، تحويل، الخ)">
+<div class="balLine">
+<div><b>الرصيد قبل <span class="green" id="balBefore">0 لنا</span></b></div>
+<div><b>الرصيد بعد <span class="green" id="balAfter">0 لنا</span></b></div>
+</div>
+<input id="date" type="date" style="display:none">
+<button id="saveBtn" class="bigBtn" onclick="addTx()">حفظ</button>
+<button id="cancelBtn" onclick="cancelEdit()" class="cancel" style="display:none">إلغاء التعديل</button>
+<h3 id="formTitle" style="display:none">➕ عملية جديدة</h3>
+</div>
+<div id="tasrifBox" class="tasrifBox">
+  <div class="tasrifSubTabs">
+    <button type="button" id="tabBuyBtn" class="active" onclick="openTasrifSub('buy')">بيع</button>
+    <button type="button" id="tabSellBtn" onclick="openTasrifSub('sell')">شراء</button>
+  </div>
+  <div id="tasrifBuyPage">
+    <div class="tasrifTitle">بيع</div>
+    <div class="tasrifRow"><select id="tasrifClient" onchange="syncClientFromTasrif()"><option value="">-- اختار العميل --</option></select></div>
+    <div class="tasrifRow">
+      <span class="lbl">العملة</span><select id="buyCurr" onchange="calcTasrif()"></select>
+      <span class="lbl">المبلغ</span><input id="buyAmt" type="text" inputmode="decimal" placeholder="0" oninput="calcTasrif()">
+    </div>
+    <div class="balLine">
+      <div><b>الرصيد قبل <span class="green" id="buyBalBefore">0</span></b></div>
+      <div><b>الرصيد بعد <span class="green" id="buyBalAfter">0</span></b></div>
+    </div>
+    <hr>
+    <div class="tasrifTitle">شراء</div>
+    <div class="tasrifRow"><span class="lbl">العملة</span><select id="sellCurr" onchange="calcTasrif()"></select></div>
+    <div class="calcBox">
+      <input id="rate" type="text" inputmode="decimal" placeholder="السعر" oninput="calcTasrif()">
+      <div class="calcBtns"><button type="button" onclick="setCalcOp('div')">÷</button><button type="button" onclick="setCalcOp('mul')">×</button></div>
+      <div class="calcResult"><span id="calcResult">0</span> =</div>
+      <div class="calcTools"><button type="button" onclick="roundSell('two')">.00</button><button type="button" onclick="roundSell('down')">↓2</button><button type="button" onclick="roundSell('up')">↑2</button></div>
+    </div>
+    <div class="tasrifRow"><span class="lbl">المبلغ</span><input id="sellAmt" type="text" inputmode="decimal" placeholder="0" oninput="calcTasrifFromSell()"></div>
+    <p>ملاحظات التصريف</p>
+    <input id="tasrifNotes" placeholder="اكتب ملاحظة التصريف...">
+    <div class="balLine">
+      <div><b>الرصيد قبل <span class="green" id="sellBalBefore">0</span></b></div>
+      <div><b>الرصيد بعد <span class="green" id="sellBalAfter">0</span></b></div>
+    </div>
+    <button class="saveTasrif" onclick="saveTasrif()">حفظ</button>
+  </div>
+  <div id="tasrifSellPage" style="display:none">
+    <div class="tasrifTitle">شراء</div>
+    <div class="tasrifRow"><select id="tasrifClientSell" onchange="syncClientFromTasrifSell()"><option value="">-- اختار العميل --</option></select></div>
+    <div class="tasrifRow">
+      <span class="lbl">العملة</span><select id="sellCurr2" onchange="calcTasrifSell()"></select>
+      <span class="lbl">المبلغ</span><input id="sellAmt2" type="text" inputmode="decimal" placeholder="0" oninput="calcTasrifSell()">
+    </div>
+    <div class="balLine">
+      <div><b>الرصيد قبل <span class="green" id="sellBalBefore2">0</span></b></div>
+      <div><b>الرصيد بعد <span class="green" id="sellBalAfter2">0</span></b></div>
+    </div>
+    <hr>
+    <div class="tasrifTitle">بيع</div>
+    <div class="tasrifRow"><span class="lbl">العملة</span><select id="buyCurr2" onchange="calcTasrifSell()"></select></div>
+    <div class="calcBox">
+      <input id="rate2" type="text" inputmode="decimal" placeholder="السعر" oninput="calcTasrifSell()">
+      <div class="calcBtns"><button type="button" onclick="setCalcOpSell('div')">÷</button><button type="button" onclick="setCalcOpSell('mul')">×</button></div>
+      <div class="calcResult"><span id="calcResult2">0</span> =</div>
+      <div class="calcTools"><button type="button" onclick="roundBuy('two')">.00</button><button type="button" onclick="roundBuy('down')">↓2</button><button type="button" onclick="roundBuy('up')">↑2</button></div>
+    </div>
+    <div class="tasrifRow"><span class="lbl">المبلغ</span><input id="buyAmt2" type="text" inputmode="decimal" placeholder="0" oninput="calcTasrifFromBuy()"></div>
+    <p>ملاحظات التصريف</p>
+    <input id="tasrifNotes2" placeholder="اكتب ملاحظة التصريف...">
+    <div class="balLine">
+      <div><b>الرصيد قبل <span class="green" id="buyBalBefore2">0</span></b></div>
+      <div><b>الرصيد بعد <span class="green" id="buyBalAfter2">0</span></b></div>
+    </div>
+    <button class="saveTasrif" style="background:#b42318 !important" onclick="saveTasrifSell()">حفظ</button>
+  </div>
+</div>
+</div>
+</div>
+<div id="footer"></div>
+<script src="footer.js"></script>
+<script>
+async function checkAuth(){
+  try{
+    if(localStorage.getItem('justLoggedOut')){ location.replace('login.html'); return; }
+    if(window.supabaseClient){
+      const { data } = await supabaseClient.auth.getSession();
+      if(!data.session){ location.replace('login.html'); return; }
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if(user && (user.email||'').toLowerCase().trim() !== 'anwar.abrash@gmail.com'){
+        var r = await supabaseClient.from('subscriptions').select('*').eq('user_id', user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+        var s = r.data;
+        var needPay = false;
+        if(!s) needPay = true;
+        else if(s.status !== 'active') needPay = true;
+        else if(s.plan && !String(s.plan).includes('lifetime') && s.end_date && s.end_date < new Date().toISOString().substring(0,10)) needPay = true;
+        if(needPay){ location.replace('admin.html'); return; }
+      }
+    }
+  }catch(e){}
+}
+window.addEventListener('pageshow', function(){ checkAuth(); });
+checkAuth();
+let calcOp = 'mul';
+let calcOpSell = 'mul';
+let tasrifMode = 'buy';
+function getMyCurrencies(){
+  try{
+    var my = JSON.parse(localStorage.getItem('my_currencies')||'[]');
+    if(Array.isArray(my) && my.length) return my;
+  }catch(e){}
+  return [
+    {name:'دولار أمريكي', code:'USD'},
+    {name:'ليرة سورية', code:'SYP'},
+    {name:'ليرة تركية', code:'TRY'}
+  ];
+}
+function loadCurrencySelects(){
+  var my = getMyCurrencies();
+  var html = my.map(function(c){
+    return '<option value="'+c.code+'">'+c.name+' - '+c.code+'</option>';
+  }).join('');
+  ['currency','buyCurr','sellCurr','sellCurr2','buyCurr2'].forEach(function(id){
+    var sel = document.getElementById(id);
+    if(!sel) return;
+    var old = sel.value;
+    sel.innerHTML = html;
+    if(old && my.some(function(c){ return c.code===old; })) sel.value = old;
+    else if(id==='currency') sel.value = 'USD';
+  });
+  if(window._pendingCurrency){
+    var pc = window._pendingCurrency;
+    var cs = document.getElementById('currency');
+    if(cs && my.some(function(c){ return c.code===pc; })) cs.value = pc;
+  }
+}
+window.addEventListener('pageshow', loadCurrencySelects);
+window.addEventListener('focus', loadCurrencySelects);
+function N(t){ return t; }
+function getType(){ return document.querySelector('input[name="txType"]:checked')?.value || 'sader'; }
+function setType(t){ document.querySelectorAll('input[name="txType"]').forEach(r=>r.checked=(r.value==t)); }
+async function getOwnerId(){
+  try{
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    if(user) return user.id;
+  }catch(e){}
+  return null;
+}
+function parseAmount(v){
+  if(v===null || v===undefined || v==='') return 0;
+  var s = String(v).trim();
+  var arabic = '٠١٢٣٤٥٦٧٨٩';
+  var persian = '۰۱۲۳۴۵۶۷۸۹';
+  var out = '';
+  for(var i=0;i<s.length;i++){
+    var ch = s[i];
+    var ai = arabic.indexOf(ch);
+    var pi = persian.indexOf(ch);
+    if(ai>=0) out += ai;
+    else if(pi>=0) out += pi;
+    else out += ch;
+  }
+  out = out.replace(/,/g,'').replace(/،/g,'').replace(/\s/g,'').replace(/٬/g,'');
+  var parts = out.split('.');
+  if(parts.length>2) out = parts.slice(0,-1).join('') + '.' + parts[parts.length-1];
+  var n = Number(out);
+  return isNaN(n) ? 0 : n;
+}
+function calcBalance(){
+  let curr=document.getElementById('currency').value;
+  let amt=parseAmount(document.getElementById('amount').value);
+  let type=getType();
+  let bal=0;
+  (lastTx||[]).forEach(t=>{ if(t.currency==curr) bal+=Number(t.wared||0)-Number(t.sader||0); });
+  let after = type=='sader' ? bal - amt : bal + amt;
+  let fmt=(v)=> Math.abs(v)+' '+(v>0?'له':v<0?'لنا':'خالص');
+  document.getElementById('balBefore').innerText=fmt(bal);
+  document.getElementById('balAfter').innerText=fmt(after);
+}
+function clearAll(){
+  document.getElementById('bayan').value = '';
+  document.getElementById('amount').value = '';
+  document.getElementById('notes').value = '';
+  document.getElementById('tasrifNotes').value = '';
+  document.getElementById('tasrifNotes2').value = '';
+  var my = getMyCurrencies();
+  document.getElementById('currency').value = my.some(function(c){return c.code==='USD'}) ? 'USD' : (my[0]?my[0].code:'');
+  document.getElementById('clientSelect').value = '';
+  document.getElementById('tasrifClient').value = '';
+  document.getElementById('tasrifClientSell').value = '';
+  document.getElementById('buyAmt').value = '';
+  document.getElementById('rate').value = '';
+  document.getElementById('sellAmt').value = '';
+  document.getElementById('buyAmt2').value = '';
+  document.getElementById('rate2').value = '';
+  document.getElementById('sellAmt2').value = '';
+  document.getElementById('calcResult').innerText = '0';
+  document.getElementById('calcResult2').innerText = '0';
+  current = null;
+  lastTx = [];
+  try{
+    localStorage.removeItem('current');
+    localStorage.removeItem('currentClient');
+    localStorage.removeItem('currentClientId');
+    localStorage.removeItem('current_id');
+    localStorage.removeItem('currentName');
+  }catch(e){}
+  calcBalance(); calcTasrif(); calcTasrifSell();
+}
+function openTasrifSub(mode){
+  tasrifMode = mode;
+  document.getElementById('tasrifBuyPage').style.display = mode==='buy' ? 'block' : 'none';
+  document.getElementById('tasrifSellPage').style.display = mode==='sell' ? 'block' : 'none';
+  document.getElementById('tabBuyBtn').className = mode==='buy' ? 'active' : '';
+  document.getElementById('tabSellBtn').className = mode==='sell' ? 'activeSell' : '';
+  var cid = document.getElementById('clientSelect').value;
+  if(cid){ document.getElementById('tasrifClient').value=cid; document.getElementById('tasrifClientSell').value=cid; }
+  if(mode==='buy') calcTasrif(); else calcTasrifSell();
+}
+function onTypeChange(){
+  let t = getType();
+  if(t=='tasrif'){
+    document.getElementById('normalBox').style.display = 'none';
+    document.getElementById('tasrifBox').style.display = 'block';
+    document.getElementById('tasrifClient').value = document.getElementById('clientSelect').value;
+    document.getElementById('tasrifClientSell').value = document.getElementById('clientSelect').value;
+    openTasrifSub('buy');
+  } else {
+    document.getElementById('tasrifBox').style.display = 'none';
+    document.getElementById('normalBox').style.display = 'flex';
+    clearAll();
+    setType(t);
+    calcBalance();
+  }
+}
+function getBalFor(curr){
+  let bal=0;
+  (lastTx||[]).forEach(t=>{ if(t.currency==curr) bal+=Number(t.wared||0)-Number(t.sader||0); });
+  return bal;
+}
+function fmtBal(v){ return Math.abs(v)+' '+(v>0?'له':v<0?'لنا':'خالص'); }
+function setCalcOp(op){ calcOp=op; calcTasrif(); }
+function setCalcOpSell(op){ calcOpSell=op; calcTasrifSell(); }
+function calcTasrif(){
+  let buyAmt=parseAmount(document.getElementById('buyAmt').value);
+  let rate=parseAmount(document.getElementById('rate').value);
+  let sell = calcOp=='mul' ? buyAmt*rate : (rate? buyAmt/rate : 0);
+  document.getElementById('calcResult').innerText = Math.round(sell*100)/100;
+  if(buyAmt && rate) document.getElementById('sellAmt').value = Math.round(sell*100)/100;
+  let buyCurr=document.getElementById('buyCurr').value;
+  let sellCurr=document.getElementById('sellCurr').value;
+  let buyBal=getBalFor(buyCurr);
+  let sellBal=getBalFor(sellCurr);
+  document.getElementById('buyBalBefore').innerText=fmtBal(buyBal);
+  document.getElementById('buyBalAfter').innerText=fmtBal(buyBal + buyAmt);
+  document.getElementById('sellBalBefore').innerText=fmtBal(sellBal);
+  document.getElementById('sellBalAfter').innerText=fmtBal(sellBal - sell);
+}
+function calcTasrifFromSell(){
+  let sell=parseAmount(document.getElementById('sellAmt').value);
+  document.getElementById('calcResult').innerText=sell;
+  let sellCurr=document.getElementById('sellCurr').value;
+  let sellBal=getBalFor(sellCurr);
+  document.getElementById('sellBalBefore').innerText=fmtBal(sellBal);
+  document.getElementById('sellBalAfter').innerText=fmtBal(sellBal - sell);
+}
+function roundSell(mode){
+  let v=parseAmount(document.getElementById('sellAmt').value);
+  if(mode=='two') v=Math.round(v*100)/100;
+  if(mode=='up') v=Math.ceil(v);
+  if(mode=='down') v=Math.floor(v);
+  document.getElementById('sellAmt').value=v;
+  calcTasrifFromSell();
+}
+function calcTasrifSell(){
+  let sellAmt=parseAmount(document.getElementById('sellAmt2').value);
+  let rate=parseAmount(document.getElementById('rate2').value);
+  let buy = calcOpSell=='mul' ? sellAmt*rate : (rate? sellAmt/rate : 0);
+  document.getElementById('calcResult2').innerText = Math.round(buy*100)/100;
+  if(sellAmt && rate) document.getElementById('buyAmt2').value = Math.round(buy*100)/100;
+  let sellCurr=document.getElementById('sellCurr2').value;
+  let buyCurr=document.getElementById('buyCurr2').value;
+  let sellBal=getBalFor(sellCurr);
+  let buyBal=getBalFor(buyCurr);
+  document.getElementById('sellBalBefore2').innerText=fmtBal(sellBal);
+  document.getElementById('sellBalAfter2').innerText=fmtBal(sellBal - sellAmt);
+  document.getElementById('buyBalBefore2').innerText=fmtBal(buyBal);
+  document.getElementById('buyBalAfter2').innerText=fmtBal(buyBal + buy);
+}
+function calcTasrifFromBuy(){
+  let buy=parseAmount(document.getElementById('buyAmt2').value);
+  document.getElementById('calcResult2').innerText=buy;
+  let buyCurr=document.getElementById('buyCurr2').value;
+  let buyBal=getBalFor(buyCurr);
+  document.getElementById('buyBalBefore2').innerText=fmtBal(buyBal);
+  document.getElementById('buyBalAfter2').innerText=fmtBal(buyBal + buy);
+}
+function roundBuy(mode){
+  let v=parseAmount(document.getElementById('buyAmt2').value);
+  if(mode=='two') v=Math.round(v*100)/100;
+  if(mode=='up') v=Math.ceil(v);
+  if(mode=='down') v=Math.floor(v);
+  document.getElementById('buyAmt2').value=v;
+  calcTasrifFromBuy();
+}
+function syncClientFromTasrif(){
+  let id=Number(document.getElementById('tasrifClient').value);
+  if(!id) return;
+  let name=document.getElementById('tasrifClient').options[document.getElementById('tasrifClient').selectedIndex].text;
+  document.getElementById('clientSelect').value=id;
+  document.getElementById('tasrifClientSell').value=id;
+  if(typeof saveCurrent==='function') saveCurrent(id,name);
+  current = id;
+  document.getElementById('date') && (document.getElementById('date').valueAsDate=new Date());
+  loadTxForClient().then(()=>{calcTasrif(); calcTasrifSell();});
+}
+function syncClientFromTasrifSell(){
+  let id=Number(document.getElementById('tasrifClientSell').value);
+  if(!id) return;
+  let name=document.getElementById('tasrifClientSell').options[document.getElementById('tasrifClientSell').selectedIndex].text;
+  document.getElementById('clientSelect').value=id;
+  document.getElementById('tasrifClient').value=id;
+  if(typeof saveCurrent==='function') saveCurrent(id,name);
+  current = id;
+  document.getElementById('date') && (document.getElementById('date').valueAsDate=new Date());
+  loadTxForClient().then(()=>{calcTasrif(); calcTasrifSell();});
+}
+async function saveTasrif(){
+  let buyAmt=parseAmount(document.getElementById('buyAmt').value);
+  let sellAmt=parseAmount(document.getElementById('sellAmt').value);
+  let buyCurr=document.getElementById('buyCurr').value;
+  let sellCurr=document.getElementById('sellCurr').value;
+  let rate=parseAmount(document.getElementById('rate').value);
+  let tasrifNote=document.getElementById('tasrifNotes').value.trim();
+  if(!current) return alert('اختار اسم العميل بالأول');
+  if(!buyAmt || !sellAmt) return alert('اكتب المبلغ والسعر');
+  let ownerId = await getOwnerId(); if(!ownerId) return alert('سجل دخول بالأول');
+  let date = document.getElementById('date')?.value || todayStr();
+  let res = await supabaseClient.from('transactions').insert([
+    {client_id:current, owner_id:ownerId, bayan:'تصريف شراء '+buyCurr,date,wared:buyAmt,sader:0,currency:buyCurr,note:tasrifNote||('تصريف شراء '+buyCurr+' بسعر '+rate),notes:tasrifNote||('تصريف شراء '+buyCurr+' بسعر '+rate),amount:buyAmt,type:'in'},
+    {client_id:current, owner_id:ownerId, bayan:'تصريف بيع '+sellCurr,date,wared:0,sader:sellAmt,currency:sellCurr,note:tasrifNote||('تصريف بيع '+sellCurr+' بسعر '+rate),notes:tasrifNote||('تصريف بيع '+sellCurr+' بسعر '+rate),amount:sellAmt,type:'out'}
+  ]);
+  if(res.error) alert('خطأ بالحفظ: '+res.error.message);
+  if(typeof loadTotals==='function') loadTotals(); if(typeof loadAllBayan==='function') loadAllBayan();
+  showSuccess();
+  clearAll();
+  document.getElementById('buyAmt').value=''; document.getElementById('sellAmt').value=''; document.getElementById('rate').value='';
+  loadTxForClient().then(()=>calcTasrif());
+}
+async function saveTasrifSell(){
+  let sellAmt=parseAmount(document.getElementById('sellAmt2').value);
+  let buyAmt=parseAmount(document.getElementById('buyAmt2').value);
+  let sellCurr=document.getElementById('sellCurr2').value;
+  let buyCurr=document.getElementById('buyCurr2').value;
+  let rate=parseAmount(document.getElementById('rate2').value);
+  let tasrifNote=document.getElementById('tasrifNotes2').value.trim();
+  if(!current) return alert('اختار اسم العميل بالأول');
+  if(!sellAmt || !buyAmt) return alert('اكتب المبلغ والسعر');
+  let ownerId = await getOwnerId(); if(!ownerId) return alert('سجل دخول بالأول');
+  let date = document.getElementById('date')?.value || todayStr();
+  let res = await supabaseClient.from('transactions').insert([
+    {client_id:current, owner_id:ownerId, bayan:'تصريف بيع '+sellCurr,date,wared:0,sader:sellAmt,currency:sellCurr,note:tasrifNote||('تصريف بيع '+sellCurr+' بسعر '+rate),notes:tasrifNote||('تصريف بيع '+sellCurr+' بسعر '+rate),amount:sellAmt,type:'out'},
+    {client_id:current, owner_id:ownerId, bayan:'تصريف شراء '+buyCurr,date,wared:buyAmt,sader:0,currency:buyCurr,note:tasrifNote||('تصريف شراء '+buyCurr+' بسعر '+rate),notes:tasrifNote||('تصريف شراء '+buyCurr+' بسعر '+rate),amount:buyAmt,type:'in'}
+  ]);
+  if(res.error) alert('خطأ بالحفظ: '+res.error.message);
+  if(typeof loadTotals==='function') loadTotals(); if(typeof loadAllBayan==='function') loadAllBayan();
+  showSuccess();
+  clearAll();
+  document.getElementById('sellAmt2').value=''; document.getElementById('buyAmt2').value=''; document.getElementById('rate2').value='';
+  loadTxForClient().then(()=>calcTasrifSell());
+}
+async function loadClientsSelect(){
+  try{
+    const {data, error} = await supabaseClient.from('clients').select('*').order('id',{ascending:false});
+    if(error){ console.log('clients error', error); return; }
+    let all = data || [];
+    let ownerId = await getOwnerId();
+    let filtered = all.filter(c => !c.owner_id || !ownerId || String(c.owner_id) === String(ownerId));
+    let sel=document.getElementById('clientSelect');
+    let sel2=document.getElementById('tasrifClient');
+    let sel3=document.getElementById('tasrifClientSell');
+    let curVal = current || sel.value;
+    let opts='<option value="">-- اختار العميل --</option>'+filtered.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+    sel.innerHTML=opts; sel2.innerHTML=opts; sel3.innerHTML=opts;
+    if(curVal){ sel.value=curVal; sel2.value=curVal; sel3.value=curVal; }
+  }catch(e){ console.log('loadClientsSelect failed', e); }
+}
+async function loadTxForClient(){
+  if(!current) { lastTx=[]; calcBalance(); return; }
+  let ownerId = await getOwnerId();
+  let q = supabaseClient.from('transactions').select('*').eq('client_id',current);
+  if(ownerId) q = q.eq('owner_id',ownerId);
+  const {data}=await q.order('id',{ascending:true});
+  lastTx=data||[];
+  calcBalance();
+}
+function selectClientFromEntry(){
+  let sel=document.getElementById('clientSelect');
+  let id=Number(sel.value);
+  if(!id) return;
+  let name=sel.options[sel.selectedIndex].text;
+  if(typeof saveCurrent==='function') saveCurrent(id,name);
+  current = id;
+  document.getElementById('date').valueAsDate=new Date();
+  document.getElementById('tasrifClient').value=id;
+  document.getElementById('tasrifClientSell').value=id;
+  loadTxForClient();
+}
+function startEditFromStorage(){
+  let e = localStorage.getItem('editTx');
+  if(!e) return;
+  localStorage.removeItem('editTx');
+  try{
+    let t=JSON.parse(e);
+    editId=t.id;
+    window._pendingCurrency = t.currency||'USD';
+    document.getElementById('bayan').value=t.bayan||'';
+    document.getElementById('notes').value=t.notes||t.note||'';
+    document.getElementById('date').value=t.date||todayStr();
+    loadCurrencySelects();
+    document.getElementById('currency').value=t.currency||'USD';
+    let amt = parseAmount(t.amount || t.wared || t.sader || 0);
+    let isWared = Number(t.wared)>0 || t.type==='in' || Number(t.incoming)>0;
+    if(isWared){ setType('wared'); document.getElementById('amount').value=amt; }
+    else { setType('sader'); document.getElementById('amount').value=amt; }
+    document.getElementById('formTitle').innerText='✏️ تعديل العملية';
+    document.getElementById('saveBtn').innerText='حفظ التعديل';
+    document.getElementById('cancelBtn').style.display='block';
+    window.scrollTo(0,0); calcBalance();
+  }catch(err){}
+}
+function cancelEdit(){
+  let was=!!editId; editId=null;
+  document.getElementById('bayan').value=''; document.getElementById('amount').value=''; document.getElementById('notes').value='';
+  document.getElementById('formTitle').innerText='➕ عملية جديدة';
+  document.getElementById('saveBtn').innerText='حفظ العملية';
+  document.getElementById('cancelBtn').style.display='none'; calcBalance();
+  if(was) showCancel();
+}
+async function addTx(){
+  const type=getType();
+  const currency=document.getElementById('currency').value;
+  const amount=parseAmount(document.getElementById('amount').value);
+  let bayan=document.getElementById('bayan').value.trim();
+  if(!bayan) bayan = type=='sader' ? 'صادر دفعة' : 'وارد دفعة';
+  const notes=document.getElementById('notes').value.trim();
+  const date=document.getElementById('date').value || todayStr();
+  const wared=type=='wared'?amount:0, sader=type=='sader'?amount:0;
+  if(!current) return alert('اختار اسم العميل بالأول');
+  if(!amount) return alert('اكتب المبلغ - انت كاتب: ['+document.getElementById('amount').value+']');
+  let ownerId = await getOwnerId(); if(!ownerId) return alert('سجل دخول بالأول');
+  const payload = {client_id:current, owner_id:ownerId, bayan,date,wared,sader,currency,note:notes,notes:notes,amount:amount,type:(type=='wared'?'in':'out')};
+  let res;
+  if(editId){ res = await supabaseClient.from('transactions').update({bayan,date,wared,sader,currency,note:notes,notes:notes,amount:amount,type:(type=='wared'?'in':'out')}).eq('id',editId).eq('owner_id',ownerId); }
+  else { res = await supabaseClient.from('transactions').insert(payload); }
+  if(res.error){ alert('ما انحفظ! الخطأ: '+res.error.message); return; }
+  cancelEdit();
+  if(typeof loadTotals==='function') loadTotals(); if(typeof loadAllBayan==='function') loadAllBayan();
+  showSuccess();
+  clearAll();
+  document.getElementById('balBefore').innerText='0 لنا'; document.getElementById('balAfter').innerText='0 لنا';
+  loadTxForClient();
+}
+document.getElementById('date').valueAsDate=new Date();
+loadCurrencySelects();
+loadClientsSelect(); if(typeof loadTotals==='function') loadTotals(); if(typeof loadAllBayan==='function') loadAllBayan(); loadTxForClient(); startEditFromStorage();
+</script>
+</body>
+</html>
