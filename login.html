@@ -15,7 +15,6 @@ button.main{width:100%;padding:16px;margin:14px 0 5px;border:none;background:#0f
 .link{color:#1a8fb5;font-weight:bold;cursor:pointer;font-size:19px;display:block;margin-top:14px}
 .msg{color:#dc2626;text-align:center;font-weight:bold;display:none;margin-top:10px}
 .ok{color:#16a34a}
-/* ===== بس الاشارات - منسوخ من index.html بالضبط ===== */
 .successOverlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:50000}
 .successOverlay.show{display:flex}
 .successBox{background:#fff;border-radius:50%;width:180px;height:180px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 40px rgba(0,0,0,.3);transform:scale(.5);opacity:0;transition:all .25s ease}
@@ -34,7 +33,6 @@ button.main{width:100%;padding:16px;margin:14px 0 5px;border:none;background:#0f
 </style>
 </head>
 <body>
-<!-- بس الاشارات - نفس index.html -->
 <div id="successOverlay" class="successOverlay"><div class="successBox" id="successBoxContent"></div><div id="confirmBtns"><button id="confirmYes">✓</button><button id="confirmNo">✕</button></div></div>
 <div class="wrap">
 <h2>🔐 تسجيل الدخول</h2>
@@ -58,8 +56,6 @@ button.main{width:100%;padding:16px;margin:14px 0 5px;border:none;background:#0f
 </div>
 <script src="config.js"></script>
 <script>
-// ADMIN_EMAIL صار ب config.js - ممنوع نعرفو هون مرة تانية - بيكسر السكربت
-// ===== بس الاشارات - نفس index.html - بدون كتابة =====
 function buildSvg(type){
   var color='#16a34a'; var inner='';
   if(type==='success'){ color='#16a34a'; inner='<path class="animLine" d="M30 52 L45 66 L72 34" stroke="'+color+'"/>'; }
@@ -132,6 +128,21 @@ async function needPay(user){
 function showPayMsg(){
   return askConfirm('اشتراكك منتهي - بدك تروح عالدفع؟', 'دفع');
 }
+// تأكيد الايميل - لما يرجع من الرابط
+(async function handleEmailLink(){
+  try{
+    var params = new URLSearchParams(window.location.search);
+    var code = params.get('code');
+    if(code && window.supabaseClient){
+      const { error } = await supabaseClient.auth.exchangeCodeForSession(code);
+      if(!error){
+        window.history.replaceState({}, '', 'login.html');
+        var m = document.getElementById('msg');
+        m.style.display='block'; m.className='msg ok'; m.innerText='تم تأكيد الايميل ✅ سجل دخول هلا';
+      }
+    }
+  }catch(e){}
+})();
 async function checkAlreadyLogged(){
   try{
     if(localStorage.getItem('justLoggedOut')){ localStorage.removeItem('justLoggedOut'); return; }
@@ -189,7 +200,10 @@ async function doSignup(){
     const { error } = await supabaseClient.auth.signUp({ 
       email: email, 
       password: p1,
-      options: { data: { username: username, display_name: username } }
+      options: { 
+        data: { username: username, display_name: username },
+        emailRedirectTo: 'https://tacmahalcash.github.io/mohasaba/login.html'
+      }
     });
     if(error){ msg.style.display='block'; msg.innerText='خطأ: '+error.message; btn.innerText='إنشاء الحساب'; btn.disabled=false; return; }
     saveUsername(username, email);
@@ -203,7 +217,7 @@ async function forgot(){
   var msg=document.getElementById('msg');
   if(!email){ msg.style.display='block'; msg.innerText='اكتب ايميلك أولاً فوق'; return; }
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + '/reset-password.html'
+    redirectTo: 'https://tacmahalcash.github.io/mohasaba/reset-password.html'
   });
   if(error){ msg.style.display='block'; msg.innerText=error.message; } else { msg.style.display='block'; msg.className='msg ok'; msg.innerText='بعتنا رابط على ايميلك ✅ افتحو وكتب كلمة جديدة'; }
 }
